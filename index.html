@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fixture Generator</title>
+<style>
+  table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+  td, th { border: 1px solid #ddd; padding: 4px; }
+  th { background: #004225; color: white; }
+  textarea { width: 100%; height: 300px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h2>Upload Fixtures CSV</h2>
+<input type="file" id="fileInput" accept=".csv">
+<p id="status"></p>
+<br><br>
+<table id="outputTable"></table>
+
+<h3>Generated HTML (copy from here)</h3>
+<textarea id="htmlOutput" readonly></textarea>
+
+<script>
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  const status = document.getElementById('status');
+  if (!file) {
+    status.textContent = "No file selected.";
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const text = e.target.result;
+    processCSV(text);
+    status.textContent = "File processed successfully!";
+  };
+  reader.onerror = function() {
+    status.textContent = "Error reading file.";
+  };
+  reader.readAsText(file);
+});
+
+function processCSV(data) {
+  const lines = data.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+  const table = document.getElementById('outputTable');
+  const output = document.getElementById('htmlOutput');
+  table.innerHTML = "";
+  output.value = "";
+
+  const dayRegex = /(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s*\d+/i;
+
+  lines.forEach(line => {
+    let rowHTML = "";
+
+    // Remove trailing commas/spaces
+    let cleanedLine = line.replace(/,+$/g, '').trim();
+
+    // Check if line contains a day + number anywhere
+    if (dayRegex.test(cleanedLine)) {
+      rowHTML = `
+<tr style="background-color: #e19de3; border-color: #5b46cf;">
+  <th colspan="4" style="height: 40px; background-color: #004225; border-color: #004225; text-align: center; vertical-align: middle;">
+    <h3><span style="color: #ffffff;">${cleanedLine}</span></h3>
+  </th>
+</tr>
+`;
+    } else {
+      // Treat as fixture row (Team, Time, Opponent)
+      const parts = line.split(/,|\t| {2,}/).map(p => p.trim()).filter(p => p.length > 0);
+      if (parts.length >= 3) {
+        const team1 = parts[0];
+        const time = parts[1];
+        const team2 = parts[2];
+        rowHTML = `
+<tr>
+  <td style="width: 30%; height: 35px; text-align: right;">${team1}</td>
+  <td style="width: 20%; height: 35px; text-align: center;">${time}</td>
+  <td style="width: 30%; height: 35px;">${team2}</td>
+  <td style="width: 20%; height: 35px; text-align: center; vertical-align: middle;"></td>
+</tr>
+`;
+      }
+    }
+
+    // Append row to table and textarea
+    if (rowHTML) {
+      table.insertAdjacentHTML('beforeend', rowHTML);
+      output.value += rowHTML + "\n";
+    }
+  });
+}
+</script>
+</body>
+</html>
